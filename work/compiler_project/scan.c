@@ -1,6 +1,6 @@
 /****************************************************/
 /* File: scan.c                                     */
-/* The scanner implementation for the TINY compiler */
+/* Scanner skeleton for C-Minus                     */
 /* Compiler Construction: Principles and Practice   */
 /* Kenneth C. Louden                                */
 /****************************************************/
@@ -11,8 +11,10 @@
 
 /* states in scanner DFA */
 typedef enum
-   { START,INASSIGN,INCOMMENT,INNUM,INID,DONE }
-   StateType;
+  { START, INNUM, INID, DONE,
+    INEQ, INLT, INGT, INNE, INOVER,
+    INCOMMENT, INCOMMENTSTAR
+  } StateType;
 
 /* lexeme of identifier or reserved word */
 char tokenString[MAXTOKENLEN+1];
@@ -26,24 +28,26 @@ static int linepos = 0; /* current position in LineBuf */
 static int bufsize = 0; /* current size of buffer string */
 static int EOF_flag = FALSE; /* corrects ungetNextChar behavior on EOF */
 
-/* getNextChar fetches the next non-blank character
+/* getNextChar fetches the next character
    from lineBuf, reading in a new line if lineBuf is
    exhausted */
 static int getNextChar(void)
-{ if (!(linepos < bufsize))
-  { lineno++;
+{ if (EOF_flag) return EOF;
+  if (linepos >= bufsize)
+  { /* A refill can be a continuation of a long line. */
+    if (bufsize == 0 || lineBuf[bufsize - 1] == '\n') lineno++;
     if (fgets(lineBuf,BUFLEN-1,source))
     { if (EchoSource) fprintf(listing,"%4d: %s",lineno,lineBuf);
       bufsize = strlen(lineBuf);
       linepos = 0;
-      return lineBuf[linepos++];
+      return (unsigned char) lineBuf[linepos++];
     }
     else
     { EOF_flag = TRUE;
       return EOF;
     }
   }
-  else return lineBuf[linepos++];
+  else return (unsigned char) lineBuf[linepos++];
 }
 
 /* ungetNextChar backtracks one character
@@ -56,9 +60,8 @@ static struct
     { char* str;
       TokenType tok;
     } reservedWords[MAXRESERVED]
-   = {{"if",IF},{"then",THEN},{"else",ELSE},{"end",END},
-      {"repeat",REPEAT},{"until",UNTIL},{"read",READ},
-      {"write",WRITE}};
+   = {{"int", INT}, {"void", VOID}, {"if", IF},
+      {"else", ELSE}, {"while", WHILE}, {"return", RETURN}};
 
 /* lookup an identifier to see if it is a reserved word */
 /* uses linear search */
@@ -94,26 +97,24 @@ TokenType getToken(void)
            state = INNUM;
          else if (isalpha(c))
            state = INID;
-         else if (c == ':')
-           state = INASSIGN;
          else if ((c == ' ') || (c == '\t') || (c == '\n'))
            save = FALSE;
-         else if (c == '{')
-         { save = FALSE;
-           state = INCOMMENT;
-         }
+         else if (c == '=')
+           state = INEQ;
+         else if (c == '!')
+           state = INNE;
+         else if (c == '<')
+           state = INLT;
+         else if (c == '>')
+           state = INGT;
+         else if (c == '/')
+           state = INOVER;
          else
          { state = DONE;
            switch (c)
            { case EOF:
                save = FALSE;
                currentToken = ENDFILE;
-               break;
-             case '=':
-               currentToken = EQ;
-               break;
-             case '<':
-               currentToken = LT;
                break;
              case '+':
                currentToken = PLUS;
@@ -124,41 +125,34 @@ TokenType getToken(void)
              case '*':
                currentToken = TIMES;
                break;
-             case '/':
-               currentToken = OVER;
-               break;
              case '(':
                currentToken = LPAREN;
                break;
              case ')':
                currentToken = RPAREN;
                break;
+             case '{':
+               currentToken = LBRACE;
+               break;
+             case '}':
+               currentToken = RBRACE;
+               break;
+             case '[':
+               currentToken = LBRACKET;
+               break;
+             case ']':
+               currentToken = RBRACKET;
+               break;
              case ';':
                currentToken = SEMI;
+               break;
+             case ',':
+               currentToken = COMMA;
                break;
              default:
                currentToken = ERROR;
                break;
            }
-         }
-         break;
-       case INCOMMENT:
-         save = FALSE;
-         if (c == EOF)
-         { state = DONE;
-           currentToken = ENDFILE;
-         }
-         else if (c == '}') state = START;
-         break;
-       case INASSIGN:
-         state = DONE;
-         if (c == '=')
-           currentToken = ASSIGN;
-         else
-         { /* backup in the input */
-           ungetNextChar();
-           save = FALSE;
-           currentToken = ERROR;
          }
          break;
        case INNUM:
@@ -171,7 +165,7 @@ TokenType getToken(void)
          }
          break;
        case INID:
-         if (!isalpha(c))
+         if (!isalnum(c))
          { /* backup in the input */
            ungetNextChar();
            save = FALSE;
@@ -179,6 +173,67 @@ TokenType getToken(void)
            currentToken = ID;
          }
          break;
+       case INEQ:
+         if(c == '=') currentToken = EQ;
+         else {
+          ungetNextChar();
+          save = FALSE;
+          currentToken = ASSIGN;
+         }
+         state = DONE;
+       break;
+       case INNE:
+         if(c == '=') currentToken = NE;
+         else {
+          ungetNextChar();
+          save = FALSE;
+          currentToken = ERROR;
+         }
+         state = DONE;
+       break;
+       case INLT:
+         if(c == '=') currentToken = LE;
+         else {
+          ungetNextChar();
+          save = FALSE;
+          currentToken = LT;
+         }
+         state = DONE;
+       break;
+       case INGT:
+         if(c == '=') currentToken = GE;
+         else {
+          ungetNextChar();
+          save = FALSE;
+          currentToken = GT;
+         }
+         state = DONE;
+       break;
+       case INOVER:
+         save = FALSE;
+         if(c == '*') {
+          tokenStringIndex = 0;
+          state = INCOMMENT;
+         } else {
+           ungetNextChar();
+           currentToken = OVER;
+           state = DONE;
+         }
+         break;
+       case INCOMMENT:
+       case INCOMMENTSTAR:
+         save = FALSE;
+         if(c == EOF) {
+          currentToken = ENDFILE;
+          state = DONE;
+         } else if(state == INCOMMENTSTAR && c == '/') {
+          state = START;
+         } else if(c == '*') {
+          state = INCOMMENTSTAR;
+         } else {
+          state = INCOMMENT;
+         }
+       break;
        case DONE:
        default: /* should never happen */
          fprintf(listing,"Scanner Bug: state= %d\n",state);
@@ -186,7 +241,7 @@ TokenType getToken(void)
          currentToken = ERROR;
          break;
      }
-     if ((save) && (tokenStringIndex <= MAXTOKENLEN))
+     if ((save) && (tokenStringIndex < MAXTOKENLEN))
        tokenString[tokenStringIndex++] = (char) c;
      if (state == DONE)
      { tokenString[tokenStringIndex] = '\0';

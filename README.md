@@ -21,7 +21,7 @@
 
 ## Project 1 시작점
 
-1. 배포 Makefile을 `work/compiler_project/`에 복사하고, 복사본에서 `lex.yy.c`의 입력 경로를 `lex/cminus.l`로 맞춘다.
+1. `work/compiler_project/Makefile`로 빌드한다. `cminus_lex` 타깃은 `lex/cminus.l`에서 `lex.yy.c`를 생성한다.
 2. `main.c`를 스캐너 모드로 설정하고, `globals.h`의 토큰 정의와 `util.c`의 토큰 출력 형식을 C-Minus에 맞춘다. `scan.c`를 먼저 구현하고 같은 토큰 규칙을 `lex/cminus.l`에 옮긴다.
 3. Docker에서 `cminus_cimpl`과 `cminus_lex`를 빌드한다. 테스트 디렉터리에서 각 실행 파일에 `./test.1.txt`와 `./test.2.txt`를 전달하고 해당 `result.*.txt`와 비교한다. 입력 경로도 출력 머리말에 포함된다.
 

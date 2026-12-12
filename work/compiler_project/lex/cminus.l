@@ -1,6 +1,6 @@
 /****************************************************/
-/* File: tiny.l                                     */
-/* Lex specification for TINY                       */
+/* File: cminus.l                                   */
+/* Lex specification for C-Minus                    */
 /* Compiler Construction: Principles and Practice   */
 /* Kenneth C. Louden                                */
 /****************************************************/
@@ -9,49 +9,59 @@
 #include "globals.h"
 #include "util.h"
 #include "scan.h"
-/* lexeme of identifier or reserved word */
-char tokenString[MAXTOKENLEN+1];
+char tokenString[MAXTOKENLEN + 1];
 %}
+
+%option noyywrap noinput nounput never-interactive nodefault
+%x COMMENT
 
 digit       [0-9]
 number      {digit}+
 letter      [a-zA-Z]
-identifier  {letter}+
+identifier  {letter}({letter}|{digit})*
 newline     \n
 whitespace  [ \t]+
 
 %%
 
-"if"            {return IF;}
-"then"          {return THEN;}
-"else"          {return ELSE;}
-"end"           {return END;}
-"repeat"        {return REPEAT;}
-"until"         {return UNTIL;}
-"read"          {return READ;}
-"write"         {return WRITE;}
-":="            {return ASSIGN;}
-"="             {return EQ;}
-"<"             {return LT;}
-"+"             {return PLUS;}
-"-"             {return MINUS;}
-"*"             {return TIMES;}
-"/"             {return OVER;}
-"("             {return LPAREN;}
-")"             {return RPAREN;}
-";"             {return SEMI;}
-{number}        {return NUM;}
-{identifier}    {return ID;}
-{newline}       {lineno++;}
-{whitespace}    {/* skip whitespace */}
-"{"             { char c;
-                  do
-                  { c = input();
-                    if (c == EOF) break;
-                    if (c == '\n') lineno++;
-                  } while (c != '}');
-                }
-.               {return ERROR;}
+"int"             { return INT; }
+"void"            { return VOID; }
+"if"              { return IF; }
+"else"            { return ELSE; }
+"while"           { return WHILE; }
+"return"          { return RETURN; }
+{identifier}      { return ID; }
+{number}          { return NUM; }
+
+"=="              { return EQ; }
+"!="              { return NE; }
+"<="              { return LE; }
+">="              { return GE; }
+"="               { return ASSIGN; }
+"<"               { return LT; }
+">"               { return GT; }
+"+"               { return PLUS; }
+"-"               { return MINUS; }
+"*"               { return TIMES; }
+"/"               { return OVER; }
+"("               { return LPAREN; }
+")"               { return RPAREN; }
+"{"               { return LBRACE; }
+"}"               { return RBRACE; }
+"["               { return LBRACKET; }
+"]"               { return RBRACKET; }
+";"               { return SEMI; }
+","               { return COMMA; }
+
+"/*"              { BEGIN(COMMENT); }
+<COMMENT>"*/"     { BEGIN(INITIAL); }
+<COMMENT>{newline} { lineno++; }
+<COMMENT>[^*\n]+   { /* skip comment text */ }
+<COMMENT>"*"      { /* skip an asterisk inside a comment */ }
+{newline}         { lineno++; }
+{whitespace}      { /* skip whitespace */ }
+<<EOF>>           { return ENDFILE; }
+.                 { return ERROR; }
 
 %%
 
@@ -65,7 +75,12 @@ TokenType getToken(void)
     yyout = listing;
   }
   currentToken = yylex();
-  strncpy(tokenString,yytext,MAXTOKENLEN);
+  if (currentToken == ENDFILE) {
+    tokenString[0] = '\0';
+  } else {
+    strncpy(tokenString, yytext, MAXTOKENLEN);
+    tokenString[MAXTOKENLEN] = '\0';
+  }
   if (TraceScan) {
     fprintf(listing,"\t%d: ",lineno);
     printToken(currentToken,tokenString);

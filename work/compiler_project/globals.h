@@ -23,18 +23,18 @@
 #endif
 
 /* MAXRESERVED = the number of reserved words */
-#define MAXRESERVED 8
+#define MAXRESERVED 6
 
 typedef enum 
-    /* book-keeping tokens */
-   {ENDFILE,ERROR,
-    /* reserved words */
-    IF,THEN,ELSE,END,REPEAT,UNTIL,READ,WRITE,
-    /* multicharacter tokens */
-    ID,NUM,
-    /* special symbols */
-    ASSIGN,EQ,LT,PLUS,MINUS,TIMES,OVER,LPAREN,RPAREN,SEMI
-   } TokenType;
+{
+   ENDFILE = 0, ERROR,
+   INT, VOID, IF, ELSE, WHILE, RETURN,
+   ID, NUM,
+   PLUS, MINUS, TIMES, OVER,
+   ASSIGN, EQ, NE, LT, LE, GT, GE,
+   LPAREN, RPAREN, LBRACKET, RBRACKET, LBRACE, RBRACE,
+   SEMI, COMMA
+} TokenType;
 
 extern FILE* source; /* source code text file */
 extern FILE* listing; /* listing output text file */
